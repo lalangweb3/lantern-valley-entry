@@ -4,7 +4,9 @@ A 3D open-world lantern-courier game built for the make.fun
 **best-open-world-game** bounty ($175):
 https://make.fun/competitions/best-open-world-game-20261224-0000
 
-![make.fun](https://make.fun/badge.svg) ![open world](https://make.fun/badge/open-world.svg) ![three.js](https://make.fun/badge/threejs.svg)
+[![make.fun · best-open-world-game-20261224-0000](https://make.fun/badge/best-open-world-game-20261224-0000.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
+[![rank](https://make.fun/badge/best-open-world-game-20261224-0000/lalangweb3/lantern-valley-entry/rank.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
+[![reward](https://make.fun/badge/best-open-world-game-20261224-0000/lalangweb3/lantern-valley-entry/reward.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
 
 You are the lantern courier. The valley forgets its roads every night —
 only lit towers remember them. **Light all 5 landmark towers before the
