@@ -1,45 +1,66 @@
-// LANTERN VALLEY — entry program for make.fun best-open-world-game-20261224-0000.
-// Copies the static game and its screenshots to the output directory and
-// writes dossier.json using the kit's vendored buildDossier, unchanged.
-// Node 22, standard library only, no network.
-import { cpSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+// LANTERN VALLEY — make.fun entry builder (Node 22, from the repo root):
+//   MAKEFUN_OUTPUT_DIR=out node main.ts
+// Copies game/ + screenshots/ into the output dir (MAKEFUN_OUTPUT_DIR, or
+// /output when unset), then writes <output>/dossier.json as the untouched
+// bytes of buildDossier(repoRoot, caps) — derived from the source folders,
+// never from the copy, so it describes exactly what was submitted.
+
+import { cpSync, existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
 
-const root = dirname(fileURLToPath(import.meta.url));
-const out = process.env.MAKEFUN_OUTPUT_DIR || '/output';
+// Caps for the open-world competition this entry was built for.
+const LANTERN_CAPS = {
+  text_max_bytes: 163_840, // 160 KiB of dossier text
+  screenshots: { max: 4, max_bytes: 262_144 }, // up to 4 shots, 256 KiB each
+  game_max_files: 993, // entries under game/, files and folders together
+  game_max_bytes: 48 * 1024 * 1024, // 48 MiB total game payload
+  game_path_max_bytes: 1000, // longest allowed path under game/
+};
 
-// Quantified systems visible in screenshots and source.
-const SYSTEMS = [
-  '3D open world crossed on foot: market, 12+ hamlets, temple, waterfall, dock, pine forest, sakura',
-  '5 lantern towers to light, 12 courier contracts with S/A/B/C delivery grades and streak bonuses',
-  'day/night cycle plus rotating weather: clear, rain, snow, fog with contract pay bonuses',
-  '97 glowing lanterns, lost-lantern collection, fishing with PERFECT strike double pay',
-  'minimap, quest arrow, objective preview with reward, EN/ID HUD, touch joystick + WASD',
-  '97+ instanced props: houses, trees, stone lanterns, wells, carts, crystals, signposts, fences',
-  'WebAudio ambience/BGM/SFX, fully offline, zero network requests',
-];
+const repoRoot = dirname(fileURLToPath(import.meta.url));
+const outputDir = resolve(process.env.MAKEFUN_OUTPUT_DIR ?? '/output');
 
-function main(): void {
-  mkdirSync(out, { recursive: true });
-  for (const dir of ['game', 'screenshots']) {
-    const src = join(root, dir);
-    if (!existsSync(src)) throw new Error('missing deliverable directory: ' + dir);
-    cpSync(src, join(out, dir), { recursive: true });
+/** Fail loudly with a message that names the missing piece. */
+function requireFolder(name: string): string {
+  const folder = join(repoRoot, name);
+  if (!existsSync(folder) || !statSync(folder).isDirectory()) {
+    throw new Error(`LANTERN VALLEY: expected a ${name}/ folder next to main.ts, found none at ${folder}`);
   }
-  const dossier: Uint8Array = buildDossier(root, {
-    text_max_bytes: 512 * 1024,
-    screenshots: { max: 4, max_bytes: 262144 },
-  });
-  if (dossier.byteLength > 1536 * 1024) {
-    throw new Error('dossier over 1.5 MiB: ' + dossier.byteLength + ' bytes');
-  }
-  writeFileSync(join(out, 'dossier.json'), dossier);
-  console.log('LANTERN VALLEY: game + screenshots copied to ' + out);
-  console.log('systems: ' + SYSTEMS.length + ' quantified systems in the dossier');
-  for (const line of SYSTEMS) console.log(' - ' + line);
-  console.log('dossier.json: ' + dossier.byteLength + ' bytes');
+  return folder;
 }
 
-main();
+/** Count regular files anywhere below a folder, for the summary line. */
+function countFiles(folder: string): number {
+  let total = 0;
+  for (const entry of readdirSync(folder, { withFileTypes: true })) {
+    total += entry.isDirectory() ? countFiles(join(folder, entry.name)) : 1;
+  }
+  return total;
+}
+
+function buildLanternValleyEntry(): void {
+  const gameSource = requireFolder('game');
+  const shotsSource = requireFolder('screenshots');
+
+  mkdirSync(outputDir, { recursive: true });
+  cpSync(gameSource, join(outputDir, 'game'), { recursive: true });
+  cpSync(shotsSource, join(outputDir, 'screenshots'), { recursive: true });
+
+  // Byte-for-byte: write exactly what buildDossier returns, nothing added.
+  const dossierBytes = buildDossier(repoRoot, LANTERN_CAPS);
+  writeFileSync(join(outputDir, 'dossier.json'), dossierBytes);
+
+  const copied = countFiles(join(outputDir, 'game')) + countFiles(join(outputDir, 'screenshots'));
+  console.log(`LANTERN VALLEY entry built in ${outputDir}`);
+  console.log(`  copied ${copied} files (game/ + screenshots/)`);
+  console.log(`  dossier.json: ${dossierBytes.length} bytes`);
+}
+
+try {
+  buildLanternValleyEntry();
+} catch (error) {
+  console.error(error instanceof Error ? error.message : String(error));
+  process.exitCode = 1;
+}
